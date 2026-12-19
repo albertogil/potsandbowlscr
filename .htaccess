@@ -1,6 +1,10 @@
 DirectoryIndex index.html
 Options -MultiViews
 RewriteEngine On
+RewriteRule ^wp-content/uploads/2022/(03|11)/menu-pots-and-bowls-english\.pdf$ /#locations-title [R=301,L,NE,NC]
+RewriteRule ^menu/english/?$ /#locations-title [R=301,L,NE]
+RewriteRule ^menu/rohrmoser/?$ - [G,L]
+
 
 # Use one secure, canonical domain.
 RewriteCond %{HTTPS} !=on [OR]

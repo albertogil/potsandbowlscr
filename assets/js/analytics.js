@@ -18,6 +18,12 @@
       const link = event.target.closest('a[href]');
       if (!link) return;
       const href = link.getAttribute('href');
+      const whatsapp = href.match(/^https:\/\/wa\.me\/(\d+)/);
+      if (whatsapp) {
+        const restaurant = {'50664403850':'pascual','50684925051':'playa_grande','50685005950':'las_catalinas'}[whatsapp[1]];
+        window.gtag('event', 'reservation_whatsapp', { restaurant, page_path: location.pathname });
+        return;
+      }
       const eventName = href.startsWith('tel:') ? 'contact_click' : href.startsWith('mailto:') ? 'contact_click' : href.includes('google.com/maps') || href.includes('maps.app.goo.gl') ? 'directions_click' : href.includes('instagram.com') || href.includes('facebook.com') ? 'social_click' : href.includes('/menu/') ? 'select_menu' : '';
       if (eventName) window.gtag('event', eventName, { link_url: link.href, link_text: link.textContent.trim() });
     });
