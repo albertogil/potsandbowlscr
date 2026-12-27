@@ -158,10 +158,7 @@ const drinkSections = [
   ] }
 ];
 
-const root = document.querySelector("[data-location-menu]");
-if (root) {
-  const spanish = document.documentElement.lang.startsWith("es");
-  const catalinas = root.dataset.locationMenu === "catalinas";
+function renderMenu(spanish, catalinas) {
   const escapeHtml = value => String(value).replace(/[&<>"']/g, char => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[char]);
   const price = value => value == null ? "" : Array.isArray(value)
     ? value.map(number => "₡" + number.toLocaleString("en-US")).join(" / ")
@@ -192,32 +189,23 @@ if (root) {
   const filterLabels = spanish
     ? { "★": "Más vendidos", v: "Vegetariano / opción vegana", g: "Gluten-friendly", all: "Todos" }
     : { "★": "Best Sellers", v: "Vegetarian / vegan option", g: "Gluten-friendly", all: "All" };
-  root.innerHTML = '<div class="menu-filters" role="group" aria-label="' + (spanish ? "Filtrar platos" : "Filter menu items") + '"><span class="menu-filters-label">' + (spanish ? "Filtrar por:" : "Filter by:") + '</span>' +
+  return '<template data-filters><div class="menu-filters" role="group" aria-label="' + (spanish ? "Filtrar platos" : "Filter menu items") + '"><span class="menu-filters-label">' + (spanish ? "Filtrar por:" : "Filter by:") + '</span>' +
     Object.entries(filterLabels).map(([flag, label]) => '<button type="button" data-menu-filter="' + flag + '" aria-pressed="' + (flag === "all") + '">' + escapeHtml(label) + '</button>').join("") +
-    '</div><p class="menu-filter-status" role="status" aria-live="polite"></p>' + renderSheet(foodSections, false) + renderSheet(drinkSections, true);
-  const buttons = [...root.querySelectorAll("[data-menu-filter]")];
-  const items = [...root.querySelectorAll(".menu-item")];
-  const status = root.querySelector(".menu-filter-status");
-  const applyFilters = () => {
-    const selected = buttons.find(button => button.getAttribute("aria-pressed") === "true")?.dataset.menuFilter;
-    let visible = 0;
-    items.forEach(item => {
-      item.hidden = Boolean(selected !== "all" && !item.dataset.flags.includes(selected));
-      if (!item.hidden) visible++;
-    });
-    root.querySelectorAll(".menu-section").forEach(section => {
-      section.hidden = !section.querySelector(".menu-item:not([hidden])");
-    });
-    root.querySelectorAll(".menu-sheet").forEach(sheet => {
-      sheet.hidden = !sheet.querySelector(".menu-item:not([hidden])");
-    });
-    status.textContent = selected !== "all"
-      ? (visible ? (spanish ? `Mostrando ${visible} ${visible === 1 ? "opción" : "opciones"}.` : `Showing ${visible} ${visible === 1 ? "item" : "items"}.`) : (spanish ? "No hay opciones que coincidan con estos filtros." : "No items match these filters."))
-      : (spanish ? "Mostrando todo el menú." : "Showing the full menu.");
-  };
-  buttons.forEach(button => button.addEventListener("click", () => {
-    buttons.forEach(other => other.setAttribute("aria-pressed", String(other === button)));
-    applyFilters();
-  }));
-  applyFilters();
+    '</div></template><p class="menu-filter-status" role="status" aria-live="polite"></p>' + renderSheet(foodSections, false) + renderSheet(drinkSections, true);
+}
+
+import {readFileSync, writeFileSync} from 'node:fs';
+for (const lang of ['', 'es/']) {
+  for (const place of ['playa-grande', 'las-catalinas']) {
+    const file = new URL('../../' + lang + 'menu/' + place + '/index.html', import.meta.url);
+    const html = readFileSync(file, 'utf8');
+    const block = /(<section class="html-menu" data-location-menu="[^"]+"[^>]*>)(?:[\s\S]*?<!-- end-menu -->)?<\/section>/;
+    if (!block.test(html)) throw new Error('Missing menu in ' + file);
+    const menu = renderMenu(Boolean(lang), place === 'las-catalinas');
+    const result = html.replace(block, (_, start) => start + menu + '<!-- end-menu --></section>');
+    if (result !== html) {
+      if (process.argv.includes('--check')) throw new Error('Regenerate ' + file);
+      writeFileSync(file, result);
+    }
+  }
 }
